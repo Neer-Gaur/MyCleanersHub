@@ -27,7 +27,8 @@ const DEFAULT_SERVICES = [
     price: 60,
     unit: 'Kg',
     description: 'Freshly washed and folded everyday clothes',
-    icon: 'Shirt'
+    icon: 'Shirt',
+    garmentTypes: ['T-shirt', 'Jeans', 'Shorts', 'Socks', 'Towel', 'Bedsheet']
   },
   {
     id: 'dry-clean',
@@ -35,7 +36,8 @@ const DEFAULT_SERVICES = [
     price: 120,
     unit: 'Pc',
     description: 'Professional dry cleaning for delicate garments',
-    icon: 'Sparkles'
+    icon: 'Sparkles',
+    garmentTypes: ['Suit', 'Shirt', 'Trousers', 'Dress', 'Jacket', 'Coat']
   },
   {
     id: 'ironing',
@@ -43,7 +45,8 @@ const DEFAULT_SERVICES = [
     price: 20,
     unit: 'Pc',
     description: 'Crisp steam press for shirts, trousers and dresses',
-    icon: 'Container'
+    icon: 'Container',
+    garmentTypes: ['Shirt', 'Trousers', 'Kurta', 'Skirt', 'Saree']
   },
   {
     id: 'shoe-care',
@@ -51,7 +54,8 @@ const DEFAULT_SERVICES = [
     price: 150,
     unit: 'Pair',
     description: 'Premium cleaning and shine restoration for shoes',
-    icon: 'Footprints'
+    icon: 'Footprints',
+    garmentTypes: ['Sneakers', 'Formal Shoes', 'Boots', 'Suede Shoes']
   },
   {
     id: 'curtain-cleaning',
@@ -59,7 +63,8 @@ const DEFAULT_SERVICES = [
     price: 100,
     unit: 'Kg',
     description: 'Deep hygienic wash for curtains and drapes',
-    icon: 'Layers'
+    icon: 'Layers',
+    garmentTypes: ['Heavy Drapes', 'Sheer Curtains', 'Blinds']
   }
 ];
 
@@ -251,7 +256,14 @@ export const AppProvider = ({ children }) => {
 
   const [services, setServices] = useState(() => {
     const saved = localStorage.getItem('md_services');
-    return saved ? JSON.parse(saved) : DEFAULT_SERVICES;
+    const loaded = saved ? JSON.parse(saved) : DEFAULT_SERVICES;
+    return loaded.map(s => {
+      if (!s.garmentTypes) {
+        const dMatch = DEFAULT_SERVICES.find(d => d.id === s.id);
+        return { ...s, garmentTypes: dMatch ? dMatch.garmentTypes : ['Shirt', 'T-shirt', 'Pants', 'Jacket'] };
+      }
+      return s;
+    });
   });
 
   const [orders, setOrders] = useState(() => {
@@ -437,7 +449,8 @@ export const AppProvider = ({ children }) => {
         id: item.id,
         name: item.name,
         qty: item.qty,
-        price: item.price
+        price: item.price,
+        garmentType: item.garmentType
       })),
       subtotal,
       deliveryFee,
@@ -566,9 +579,28 @@ export const AppProvider = ({ children }) => {
       price: parseFloat(price),
       unit,
       description,
-      icon: 'Shirt'
+      icon: 'Shirt',
+      garmentTypes: ['Shirt', 'T-shirt', 'Pants', 'Jacket']
     };
     setServices(prev => [...prev, newService]);
+  };
+
+  const addGarmentTypeToService = (serviceId, garmentName) => {
+    if (!garmentName.trim()) return;
+    setServices(prev => prev.map(s => {
+      if (s.id === serviceId) {
+        const currentTypes = s.garmentTypes || [];
+        if (currentTypes.includes(garmentName.trim())) return s;
+        return { ...s, garmentTypes: [...currentTypes, garmentName.trim()] };
+      }
+      return s;
+    }));
+    addNotification('Service Updated', `Added garment type "${garmentName}" to service.`);
+  };
+
+  const deleteService = (serviceId) => {
+    setServices(prev => prev.filter(s => s.id !== serviceId));
+    addNotification('Service Deleted', `Service has been removed from catalog.`);
   };
 
   const addDeliveryBoy = (name, phone) => {
@@ -622,7 +654,9 @@ export const AppProvider = ({ children }) => {
       addService,
       addDeliveryBoy,
       resetAllData,
-      addNotification
+      addNotification,
+      addGarmentTypeToService,
+      deleteService
     }}>
       {children}
     </AppContext.Provider>

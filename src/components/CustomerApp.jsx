@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
 import LoginModal from './LoginModal';
 import { 
@@ -42,8 +42,19 @@ export default function CustomerApp() {
 
   // Navigation tabs: 'dashboard', 'services', 'bookings', 'wallet', 'tracking', 'checkout'
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedGarments, setSelectedGarments] = useState({});
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
   
+  // Auto-play promo carousel every 5 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide(prev => (prev === 0 ? 1 : 0));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Login Modal Overlay trigger
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
@@ -77,29 +88,34 @@ export default function CustomerApp() {
   ];
 
   // Cart operations
-  const updateCartQty = (serviceId, delta) => {
+  const updateCartQty = (serviceId, delta, garmentType = '') => {
     // Login Guard
     if (!currentUser && delta > 0) {
       setIsLoginModalOpen(true);
       return;
     }
 
+    const service = services.find(s => s.id === serviceId);
+    const selectedType = garmentType || (service?.garmentTypes?.[0] || 'Garment');
+    const cartKey = `${serviceId}::${selectedType}`;
+
     setCart(prev => {
-      const currentQty = prev[serviceId] || 0;
+      const currentQty = prev[cartKey] || 0;
       const newQty = Math.max(0, currentQty + delta);
       const updated = { ...prev };
       if (newQty === 0) {
-        delete updated[serviceId];
+        delete updated[cartKey];
       } else {
-        updated[serviceId] = newQty;
+        updated[cartKey] = newQty;
       }
       return updated;
     });
   };
 
-  const cartItems = Object.entries(cart).map(([id, qty]) => {
-    const service = services.find(s => s.id === id);
-    return { ...service, qty };
+  const cartItems = Object.entries(cart).map(([key, qty]) => {
+    const [serviceId, garmentType] = key.split('::');
+    const service = services.find(s => s.id === serviceId);
+    return { ...service, qty, garmentType, cartKey: key };
   }).filter(item => item.qty > 0);
 
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
@@ -152,113 +168,287 @@ export default function CustomerApp() {
       case 'dashboard':
         return (
           <div className="animate-fade-in-up">
-            {/* Promo banner */}
-            <div className="home-promo-banner">
-              <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>ONLINE OFFER</span>
-              <h2 style={{ fontSize: '28px', color: '#FFFFFF', margin: '8px 0 4px', fontWeight: '800' }}>Flat 20% Off + Free Delivery</h2>
-              <p style={{ opacity: 0.9, fontSize: '14px' }}>On your first booking. Get premium laundry at your doorstep.</p>
-              <div className="coupon-badge">USE CODE: CLEAN20</div>
+            {/* Promo Viewport with Swipe Carousel */}
+            <div 
+              className="promo-carousel-viewport"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
+              <div 
+                className="promo-carousel-track" 
+                style={{ 
+                  transform: activeSlide === 0 
+                    ? (isHovered ? 'translateX(-10%)' : 'translateX(0%)') 
+                    : (isHovered ? 'translateX(-40%)' : 'translateX(-50%)')
+                }}
+              >
+                {/* Slide 1 */}
+                <div className="promo-slide">
+                  {/* Card 1 */}
+                  <div className="offer-subcard">
+                    <div>
+                      <span style={{ background: 'rgba(212, 178, 111, 0.15)', color: 'var(--gold)', border: '1px solid rgba(212, 178, 111, 0.3)', padding: '4px 10px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', display: 'inline-block' }}>HERO SPECIAL</span>
+                      <h3 style={{ fontSize: '22px', color: 'var(--cream-light)', margin: '12px 0 6px', fontWeight: '800', fontFamily: 'var(--font-serif)', lineHeight: '1.2' }}>Flat 20% Off + Free Delivery</h3>
+                      <p style={{ opacity: 0.8, fontSize: '13px', color: '#CBD5E1', lineHeight: '1.4' }}>On your first booking. Experience premium luxury garment dry cleaning.</p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                      <button className="coupon-badge" style={{ margin: 0, padding: '6px 12px', fontSize: '11px' }} onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText('CLEAN20'); alert('CLEAN20 code copied to clipboard!'); }}>CODE: CLEAN20</button>
+                      <img src="/hero_laundry.png" alt="Folded Shirt" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(212,178,111,0.2)' }} />
+                    </div>
+                  </div>
+
+                  {/* Card 2 */}
+                  <div className="offer-subcard">
+                    <div>
+                      <span style={{ background: 'rgba(212, 178, 111, 0.15)', color: 'var(--gold)', border: '1px solid rgba(212, 178, 111, 0.3)', padding: '4px 10px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', display: 'inline-block' }}>SILK SPECIALTY</span>
+                      <h3 style={{ fontSize: '22px', color: 'var(--cream-light)', margin: '12px 0 6px', fontWeight: '800', fontFamily: 'var(--font-serif)', lineHeight: '1.2' }}>Buy 3, Get 1 Free Silk Care</h3>
+                      <p style={{ opacity: 0.8, fontSize: '13px', color: '#CBD5E1', lineHeight: '1.4' }}>Specialist dry cleaning treatment for silk sarees, dresses, and designer ties.</p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                      <button className="coupon-badge" style={{ margin: 0, padding: '6px 12px', fontSize: '11px' }} onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText('SILKFREE'); alert('SILKFREE code copied to clipboard!'); }}>CODE: SILKFREE</button>
+                      <img src="/service_dry_clean.png" alt="Dry Cleaning" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(212,178,111,0.2)' }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Slide 2 */}
+                <div className="promo-slide">
+                  {/* Card 3 */}
+                  <div className="offer-subcard">
+                    <div>
+                      <span style={{ background: 'rgba(212, 178, 111, 0.15)', color: 'var(--gold)', border: '1px solid rgba(212, 178, 111, 0.3)', padding: '4px 10px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', display: 'inline-block' }}>EXPRESS RETURN</span>
+                      <h3 style={{ fontSize: '22px', color: 'var(--cream-light)', margin: '12px 0 6px', fontWeight: '800', fontFamily: 'var(--font-serif)', lineHeight: '1.2' }}>Next-Day Express Return</h3>
+                      <p style={{ opacity: 0.8, fontSize: '13px', color: '#CBD5E1', lineHeight: '1.4' }}>Need your laundry urgently? Express service is available for only ₹99 extra.</p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                      <button className="coupon-badge" style={{ margin: 0, padding: '6px 12px', fontSize: '11px' }} onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText('EXPRESS99'); alert('EXPRESS99 code copied to clipboard!'); }}>CODE: EXPRESS99</button>
+                      <img src="/service_ironing.png" alt="Express Ironing" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(212,178,111,0.2)' }} />
+                    </div>
+                  </div>
+
+                  {/* Card 4 */}
+                  <div className="offer-subcard">
+                    <div>
+                      <span style={{ background: 'rgba(212, 178, 111, 0.15)', color: 'var(--gold)', border: '1px solid rgba(212, 178, 111, 0.3)', padding: '4px 10px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', display: 'inline-block' }}>WALLET OFFER</span>
+                      <h3 style={{ fontSize: '22px', color: 'var(--cream-light)', margin: '12px 0 6px', fontWeight: '800', fontFamily: 'var(--font-serif)', lineHeight: '1.2' }}>10% Wallet Cashback</h3>
+                      <p style={{ opacity: 0.8, fontSize: '13px', color: '#CBD5E1', lineHeight: '1.4' }}>Receive instant 10% cashback directly into your account wallet ledger.</p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                      <button className="coupon-badge" style={{ margin: 0, padding: '6px 12px', fontSize: '11px' }} onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText('WALL10'); alert('WALL10 code copied to clipboard!'); }}>CODE: WALL10</button>
+                      <img src="/service_shoe_care.png" alt="Shoe Restoration" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(212,178,111,0.2)' }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Slide Navigation Dots */}
+              <div className="promo-carousel-dots">
+                <button 
+                  className={`promo-carousel-dot ${activeSlide === 0 ? 'active' : ''}`}
+                  onClick={() => setActiveSlide(0)}
+                  title="Offer page 1"
+                />
+                <button 
+                  className={`promo-carousel-dot ${activeSlide === 1 ? 'active' : ''}`}
+                  onClick={() => setActiveSlide(1)}
+                  title="Offer page 2"
+                />
+              </div>
             </div>
 
             {/* Quick Catalog preview */}
-            <div style={{ margin: '32px 0' }}>
-              <div className="flex-between" style={{ marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '20px', fontWeight: '700', color: '#1E293B' }}>Our Laundry Services</h3>
-                <button onClick={() => setActiveTab('services')} className="btn btn-outline" style={{ padding: '6px 14px', fontSize: '12px' }}>Explore Services Catalog</button>
+            <div style={{ margin: '40px 0' }}>
+              <div className="flex-between" style={{ marginBottom: '24px' }}>
+                <div>
+                  <h3 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--navy)', fontFamily: 'var(--font-serif)' }}>Our Premium Services</h3>
+                  <p style={{ fontSize: '13px', color: '#64748B', marginTop: '2px' }}>Curated garment care executed to royal perfection.</p>
+                </div>
+                <button onClick={() => setActiveTab('services')} className="btn btn-outline" style={{ padding: '8px 18px', fontSize: '13px', borderRadius: '8px', fontWeight: '700' }}>Explore Services Catalog</button>
               </div>
 
               <div className="grid-4">
-                {services.slice(0, 4).map(service => (
-                  <div key={service.id} className="service-web-card" style={{ padding: '24px' }}>
-                    <div>
-                      <div style={{
-                        width: '42px',
-                        height: '42px',
-                        borderRadius: '10px',
-                        background: service.id === 'wash-fold' ? '#E3F2FD' : service.id === 'dry-clean' ? '#E0F2F1' : service.id === 'ironing' ? '#FFE0B2' : '#F3E5F5',
-                        color: service.id === 'wash-fold' ? '#1E88E5' : service.id === 'dry-clean' ? '#00A7A1' : service.id === 'ironing' ? '#FB8C00' : '#8E24AA',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: '16px'
-                      }}>
-                        {service.id === 'wash-fold' && <Shirt size={22} />}
-                        {service.id === 'dry-clean' && <Sparkles size={22} />}
-                        {service.id === 'ironing' && <Layers size={22} />}
-                        {service.id === 'shoe-care' && <Gift size={22} />}
+                {services.slice(0, 4).map(service => {
+                  const serviceImage = {
+                    'wash-fold': '/service_wash_fold.png',
+                    'dry-clean': '/service_dry_clean.png',
+                    'ironing': '/service_ironing.png',
+                    'shoe-care': '/service_shoe_care.png'
+                  }[service.id] || '/service_wash_fold.png';
+
+                  return (
+                    <div key={service.id} className="service-web-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'var(--navy)', color: 'var(--cream-light)', borderRadius: '16px', border: '1px solid rgba(212, 178, 111, 0.15)', boxShadow: 'var(--neumorphic-navy-flat)' }}>
+                      <div>
+                        <div style={{
+                          width: '100%',
+                          height: '140px',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          marginBottom: '16px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: '1px solid rgba(212, 178, 111, 0.05)'
+                        }}>
+                          <img 
+                            src={serviceImage} 
+                            alt={service.name} 
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                          />
+                        </div>
+                        <h4 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cream-light)', fontFamily: 'var(--font-sans)' }}>{service.name}</h4>
+                        <p style={{ fontSize: '11px', color: '#94A3B8', marginTop: '6px', lineHeight: '1.4' }}>{service.description}</p>
                       </div>
-                      <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#1E293B' }}>{service.name}</h4>
-                      <p style={{ fontSize: '11px', color: '#64748B', marginTop: '6px', lineHeight: '1.4' }}>{service.description}</p>
+                      <div className="flex-between" style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                        <span style={{ fontSize: '14px', fontWeight: '800', color: 'var(--gold)' }}>₹{service.price} / {service.unit}</span>
+                        <button 
+                          onClick={() => {
+                            if (!currentUser) {
+                              setIsLoginModalOpen(true);
+                            } else {
+                              updateCartQty(service.id, 1);
+                              setActiveTab('services');
+                            }
+                          }}
+                          className="btn btn-primary"
+                          style={{ padding: '6px 14px', fontSize: '12px', borderRadius: '8px', fontWeight: '700', background: 'var(--gold)', color: 'var(--navy)' }}
+                        >
+                          Add +
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex-between" style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid #F1F5F9' }}>
-                      <span style={{ fontSize: '13px', fontWeight: '700', color: '#1E88E5' }}>₹{service.price} / {service.unit}</span>
-                      <button 
-                        onClick={() => {
-                          if (!currentUser) {
-                            setIsLoginModalOpen(true);
-                          } else {
-                            updateCartQty(service.id, 1);
-                            setActiveTab('services');
-                          }
-                        }}
-                        style={{ border: 'none', background: 'none', color: '#1E88E5', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px', fontSize: '12px', fontWeight: '600' }}
-                      >
-                        Add <ArrowRight size={12} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            {/* Recent Orders section */}
-            {currentUser && recentOrder ? (
-              <div className="web-card animate-fade-in-up" style={{ marginTop: '24px' }}>
-                <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#1E293B', marginBottom: '16px' }}>Active Tracker Preview</h4>
-                <div className="flex-between">
-                  <div className="flex-row" style={{ gap: '16px' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#F1F5F9', color: '#1E88E5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ClipboardList size={24} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '14px', fontWeight: '700', color: '#1E293B' }}>Order #{recentOrder.id}</div>
-                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
-                        {recentOrder.items.length} items • ₹{recentOrder.total} • Pick-up slot: {recentOrder.timeSlot}
-                      </div>
+            {/* Tracking Section */}
+            <div className="web-card" style={{ marginTop: '32px', padding: '32px', background: '#FFFFFF', borderRadius: '16px', boxShadow: 'var(--neumorphic-cream-flat)', border: '1px solid var(--border)' }}>
+              <div className="flex-between" style={{ marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
+                <div>
+                  <h4 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--navy)', fontFamily: 'var(--font-serif)' }}>Order Tracker Status</h4>
+                  <p style={{ fontSize: '13px', color: '#64748B', marginTop: '2px' }}>Follow your garments live from pickup dispatch to doorstep return.</p>
+                </div>
+                {!currentUser && (
+                  <button onClick={() => setIsLoginModalOpen(true)} className="btn btn-navy" style={{ padding: '10px 24px', borderRadius: '8px', fontWeight: '700' }}>
+                    Log In to Track
+                  </button>
+                )}
+              </div>
+
+              {/* Horizontal Timeline */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', position: 'relative', marginTop: '16px', paddingBottom: '16px' }}>
+                {/* Connector line */}
+                <div style={{ position: 'absolute', top: '24px', left: '16%', right: '16%', height: '4px', background: 'var(--border)', zIndex: 1 }}>
+                  {currentUser && recentOrder && (
+                    <div style={{ 
+                      width: recentOrder.status === 'Pending' || recentOrder.status === 'Assigned' ? '0%' :
+                             recentOrder.status === 'Picked Up' || recentOrder.status === 'In Process' ? '50%' : '100%',
+                      height: '100%', 
+                      background: 'var(--gold)', 
+                      transition: 'width 0.4s ease' 
+                    }}></div>
+                  )}
+                </div>
+
+                {/* Step 1: Pickup Car */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', zIndex: 2 }}>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    background: (currentUser && recentOrder && ['Pending', 'Assigned', 'Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--navy)' : '#F1F5F9',
+                    color: (currentUser && recentOrder && ['Pending', 'Assigned', 'Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : '#94A3B8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'var(--shadow-md)',
+                    border: '2px solid',
+                    borderColor: (currentUser && recentOrder && ['Pending', 'Assigned', 'Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : 'transparent',
+                    marginBottom: '10px'
+                  }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                  </div>
+                  <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--navy)' }}>Pickup Car Dispatch</span>
+                  <span style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Garment inspection at doorstep</span>
+                </div>
+
+                {/* Step 2: Clothes in Cleaning */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', zIndex: 2 }}>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    background: (currentUser && recentOrder && ['Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--navy)' : '#F1F5F9',
+                    color: (currentUser && recentOrder && ['Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : '#94A3B8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'var(--shadow-md)',
+                    border: '2px solid',
+                    borderColor: (currentUser && recentOrder && ['Picked Up', 'In Process', 'Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : 'transparent',
+                    marginBottom: '10px'
+                  }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.38 3.46L16 7.83V16l-4.38 4.38a2 2 0 0 1-2.83 0l-5.61-5.61a2 2 0 0 1 0-2.83L7.56 7.56a2 2 0 0 1 2.83 0L14 11.23V7.83L9.62 3.46a2 2 0 0 1 0-2.83l5.61 5.61a2 2 0 0 1 0 2.83z"></path><line x1="16" y1="11" x2="22" y2="11"></line><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="M20 12h2"></path><path d="M2 12h2"></path></svg>
+                  </div>
+                  <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--navy)' }}>Garment Process</span>
+                  <span style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Luxury wash & steam press</span>
+                </div>
+
+                {/* Step 3: Delivery Truck */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', zIndex: 2 }}>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    background: (currentUser && recentOrder && ['Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--navy)' : '#F1F5F9',
+                    color: (currentUser && recentOrder && ['Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : '#94A3B8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'var(--shadow-md)',
+                    border: '2px solid',
+                    borderColor: (currentUser && recentOrder && ['Out for Delivery', 'Delivered'].includes(recentOrder.status)) ? 'var(--gold)' : 'transparent',
+                    marginBottom: '10px'
+                  }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                  </div>
+                  <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--navy)' }}>Delivery Courier</span>
+                  <span style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Returned fresh at your door</span>
+                </div>
+              </div>
+
+              {/* Active order action banner */}
+              {currentUser && recentOrder ? (
+                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px dashed var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '700', textTransform: 'uppercase' }}>Active Track Shipment</span>
+                    <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--navy)', marginTop: '2px' }}>
+                      Order #{recentOrder.id} • {recentOrder.items.length} garments • ₹{recentOrder.total}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <span className={`badge badge-${(recentOrder.status || 'Pending').toLowerCase().replace(/\s+/g, '')}`}>
-                      {recentOrder.status || 'Pending'}
+                      {recentOrder.status}
                     </span>
                     <button 
                       onClick={() => {
                         setSelectedOrderId(recentOrder.id);
                         setActiveTab('tracking');
                       }}
-                      className="btn btn-primary"
-                      style={{ padding: '8px 16px', fontSize: '12px' }}
+                      className="btn btn-navy"
+                      style={{ padding: '8px 16px', fontSize: '12px', borderRadius: '8px', fontWeight: '700' }}
                     >
-                      Track Shipment
+                      Track Live Map
                     </button>
                   </div>
                 </div>
-              </div>
-            ) : currentUser ? (
-              <div className="web-card" style={{ padding: '40px', textAlignment: 'center', color: '#64748B', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
-                <ClipboardList size={40} color="#94A3B8" />
-                <div>You haven't booked any drycleaning pick-ups yet.</div>
-                <button onClick={() => setActiveTab('services')} className="btn btn-primary">Book Your First Delivery</button>
-              </div>
-            ) : (
-              <div className="web-card animate-fade-in-up" style={{ padding: '24px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#1E293B' }}>Track existing order?</h4>
-                  <p style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>Log in to view live dryclean processes, maps, and order history.</p>
+              ) : currentUser ? (
+                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px dashed var(--border)', textAlignment: 'center', color: '#64748B', fontSize: '13px' }}>
+                  You have no active orders. Click "Explore Services Catalog" above to book your pickup.
                 </div>
-                <button onClick={() => setIsLoginModalOpen(true)} className="btn btn-primary" style={{ padding: '8px 24px' }}>Log In to Track</button>
-              </div>
-            )}
+              ) : null}
+            </div>
           </div>
         );
 
@@ -288,28 +478,42 @@ export default function CustomerApp() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {filtered.map(service => {
-                  const qty = cart[service.id] || 0;
+                  const currentGarment = selectedGarments[service.id] || (service.garmentTypes?.[0] || 'Garment');
+                  const qty = cart[`${service.id}::${currentGarment}`] || 0;
                   return (
-                    <div key={service.id} className="web-card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div key={service.id} className="web-card" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ flex: 1, paddingRight: '20px' }}>
-                        <div style={{ fontSize: '15px', fontWeight: '700', color: '#1E293B' }}>{service.name}</div>
+                        <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--navy)', fontFamily: 'var(--font-sans)' }}>{service.name}</div>
                         <div style={{ fontSize: '13px', color: '#64748B', marginTop: '4px', lineHeight: '1.4' }}>{service.description}</div>
                       </div>
-                      <div className="flex-row" style={{ gap: '24px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: '700', color: '#1E88E5', minWidth: '80px', textAlignment: 'right' }}>
+                      <div className="flex-row" style={{ gap: '20px', flexWrap: 'wrap' }}>
+                        <div className="flex-row" style={{ gap: '8px' }}>
+                          <span style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Garment:</span>
+                          <select
+                            value={currentGarment}
+                            onChange={(e) => setSelectedGarments(prev => ({ ...prev, [service.id]: e.target.value }))}
+                            className="premium-select"
+                          >
+                            {service.garmentTypes?.map(g => (
+                              <option key={g} value={g}>{g}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--navy)', minWidth: '90px', textAlignment: 'right' }}>
                           ₹{service.price} / {service.unit}
                         </span>
                         
                         <div className="quantity-ctrl">
                           <button 
                             className="quantity-btn" 
-                            onClick={() => updateCartQty(service.id, -1)}
+                            onClick={() => updateCartQty(service.id, -1, currentGarment)}
                             disabled={qty === 0}
                           >
                             <MinusCircle size={16} />
                           </button>
-                          <span style={{ width: '24px', textAlignment: 'center', fontSize: '13px', fontWeight: '700' }}>{qty}</span>
-                          <button className="quantity-btn" onClick={() => updateCartQty(service.id, 1)}>
+                          <span style={{ width: '24px', textAlignment: 'center', fontSize: '13px', fontWeight: '700', color: 'var(--navy)' }}>{qty}</span>
+                          <button className="quantity-btn" onClick={() => updateCartQty(service.id, 1, currentGarment)}>
                             <PlusCircle size={16} />
                           </button>
                         </div>
@@ -328,12 +532,12 @@ export default function CustomerApp() {
                 <>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '200px', overflowY: 'auto', marginBottom: '16px' }}>
                     {cartItems.map(item => (
-                      <div key={item.id} className="flex-between" style={{ fontSize: '13px' }}>
+                      <div key={item.cartKey} className="flex-between" style={{ fontSize: '13px' }}>
                         <div>
-                          <span style={{ fontWeight: '600', color: '#1E293B' }}>{item.name}</span>
+                          <span style={{ fontWeight: '600', color: 'var(--navy)' }}>{item.name} <span style={{ color: 'var(--gold)', fontWeight: '700' }}>({item.garmentType})</span></span>
                           <span style={{ color: '#64748B', fontSize: '11px', marginLeft: '6px' }}>({item.qty} {item.unit})</span>
                         </div>
-                        <span style={{ fontWeight: '700', color: '#1E293B' }}>₹{item.price * item.qty}</span>
+                        <span style={{ fontWeight: '700', color: 'var(--navy)' }}>₹{item.price * item.qty}</span>
                       </div>
                     ))}
                   </div>
@@ -620,7 +824,7 @@ export default function CustomerApp() {
                         <span style={{ fontSize: '10px', color: '#94A3B8' }}>{order.timeSlot}</span>
                       </td>
                       <td style={{ fontSize: '12px', color: '#64748B' }}>
-                        {order.items.map(i => `${i.name} (x${i.qty})`).join(', ')}
+                        {order.items.map(i => `${i.name}${i.garmentType ? ` (${i.garmentType})` : ''} (x${i.qty})`).join(', ')}
                       </td>
                       <td style={{ fontWeight: '600' }}>₹{order.total}</td>
                       <td>
@@ -917,21 +1121,24 @@ export default function CustomerApp() {
       <header className="web-header">
         <div className="flex-row" style={{ gap: '12px' }}>
           <div style={{
-            width: '36px',
-            height: '36px',
-            background: 'linear-gradient(135deg, #1E88E5 0%, #00A7A1 100%)',
+            width: '38px',
+            height: '38px',
+            background: 'var(--navy)',
             borderRadius: '8px',
-            color: '#FFFFFF',
+            color: 'var(--gold)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontWeight: 'bold'
+            fontWeight: '900',
+            fontSize: '18px',
+            border: '1.5px solid var(--gold)',
+            boxShadow: 'var(--shadow-sm)'
           }}>
-            MD
+            H
           </div>
           <div>
-            <span style={{ fontSize: '15px', fontWeight: '800', color: '#1E293B', display: 'block' }}>My Drycleaner</span>
-            <span style={{ fontSize: '9px', color: '#64748B', display: 'block', marginTop: '-2px' }}>Clean Clothes, Happy You</span>
+            <span style={{ fontSize: '18px', fontWeight: '800', color: 'var(--navy)', fontFamily: 'var(--font-serif)', display: 'block', letterSpacing: '0.2px' }}>My Cleaner Hub</span>
+            <span style={{ fontSize: '9px', color: '#64748B', display: 'block', marginTop: '-2px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Luxury Drycleaning</span>
           </div>
         </div>
 
@@ -962,22 +1169,23 @@ export default function CustomerApp() {
 
         {/* Active Client Details or Login button */}
         {currentUser ? (
-          <div className="flex-row" style={{ gap: '16px' }}>
+          <div className="flex-row" style={{ gap: '16px', zIndex: 10 }}>
             <div style={{ textAlignment: 'right' }}>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#1E293B' }}>{currentUser.name}</div>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--navy)' }}>{currentUser.name}</div>
               <div style={{ fontSize: '10px', color: '#64748B' }}>{currentUser.memberType || 'Standard Member'}</div>
             </div>
             <div style={{
               width: '38px',
               height: '38px',
               borderRadius: '50%',
-              background: '#1E88E5',
-              color: '#FFFFFF',
+              background: 'var(--navy)',
+              color: 'var(--gold)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 'bold',
-              fontSize: '14px'
+              fontSize: '14px',
+              border: '1px solid var(--gold)'
             }}>
               {(currentUser.name || 'C').split(' ').map(n => n[0]).join('')}
             </div>
@@ -993,8 +1201,8 @@ export default function CustomerApp() {
         ) : (
           <button 
             onClick={() => setIsLoginModalOpen(true)} 
-            className="btn btn-primary"
-            style={{ borderRadius: '20px', padding: '8px 24px' }}
+            className="btn btn-navy"
+            style={{ borderRadius: '8px', padding: '8px 24px', fontWeight: '700' }}
           >
             Log In
           </button>

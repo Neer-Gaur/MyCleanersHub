@@ -49,19 +49,19 @@ export default function LoginModal({ isOpen, onClose }) {
 
   return (
     <div className="modal-overlay" style={{ position: 'fixed', zIndex: 2000 }}>
-      <div className="modal-content" style={{ maxWidth: '460px', padding: '32px' }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" style={{ maxWidth: '460px', padding: '32px', background: 'var(--cream-bg)', boxShadow: 'var(--neumorphic-cream-flat)', border: '1px solid var(--border)' }} onClick={(e) => e.stopPropagation()}>
         
         {/* Header */}
         <div className="flex-between" style={{ marginBottom: '24px' }}>
           <div className="flex-row" style={{ gap: '8px' }}>
-            <Shirt size={22} color="#1E88E5" />
-            <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#1E293B' }}>
+            <Shirt size={22} color="var(--gold)" />
+            <h3 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--navy)', fontFamily: 'var(--font-serif)' }}>
               {isSignUp ? 'Create Account' : 'Account Login'}
             </h3>
           </div>
           <button 
             onClick={onClose} 
-            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748B' }}
+            style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--navy)' }}
             title="Cancel"
           >
             <X size={20} />
@@ -73,38 +73,41 @@ export default function LoginModal({ isOpen, onClose }) {
           
           {isSignUp && (
             <div>
-              <label style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'block', marginBottom: '6px' }}>FULL NAME</label>
+              <label style={{ fontSize: '11px', fontWeight: '700', color: 'var(--navy)', display: 'block', marginBottom: '6px' }}>FULL NAME</label>
               <input 
                 type="text" 
                 placeholder="Rohan Kumar" 
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="form-input"
+                style={{ background: 'var(--cream-light)', border: '1px solid var(--border)' }}
                 required
               />
             </div>
           )}
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'block', marginBottom: '6px' }}>EMAIL ADDRESS</label>
+            <label style={{ fontSize: '11px', fontWeight: '700', color: 'var(--navy)', display: 'block', marginBottom: '6px' }}>EMAIL ADDRESS</label>
             <input 
               type="email" 
               placeholder="name@mydrycleaner.com" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="form-input"
+              style={{ background: 'var(--cream-light)', border: '1px solid var(--border)' }}
               required
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'block', marginBottom: '6px' }}>PASSWORD</label>
+            <label style={{ fontSize: '11px', fontWeight: '700', color: 'var(--navy)', display: 'block', marginBottom: '6px' }}>PASSWORD</label>
             <input 
               type="password" 
               placeholder="••••••••" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="form-input"
+              style={{ background: 'var(--cream-light)', border: '1px solid var(--border)' }}
               required
             />
           </div>
@@ -115,7 +118,7 @@ export default function LoginModal({ isOpen, onClose }) {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary" style={{ marginTop: '6px' }}>
+          <button type="submit" className="btn btn-navy" style={{ marginTop: '6px', borderRadius: '8px', padding: '12px 20px', fontWeight: '700' }}>
             {isSignUp ? 'Sign Up' : 'Log In'}
           </button>
 
@@ -125,7 +128,7 @@ export default function LoginModal({ isOpen, onClose }) {
             <button 
               type="button" 
               onClick={() => setIsSignUp(!isSignUp) || setErrorMsg('')}
-              style={{ border: 'none', background: 'none', color: '#1E88E5', fontWeight: '700', cursor: 'pointer', fontFamily: 'inherit' }}
+              style={{ border: 'none', background: 'none', color: 'var(--navy)', fontWeight: '700', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}
             >
               {isSignUp ? 'Log In' : 'Sign Up'}
             </button>
@@ -134,7 +137,7 @@ export default function LoginModal({ isOpen, onClose }) {
         </form>
 
         {/* Demo Accounts List Autofill Section */}
-        <div style={{ marginTop: '24px', borderTop: '1px solid #E2E8F0', paddingTop: '16px' }}>
+        <div style={{ marginTop: '24px', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '10px' }}>
             <Info size={12} /> Click to Autofill Demo Accounts
           </div>
@@ -147,8 +150,8 @@ export default function LoginModal({ isOpen, onClose }) {
                 onClick={() => handleAutofill(demo.email)}
                 style={{
                   padding: '8px 12px',
-                  background: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
+                  background: 'var(--cream-light)',
+                  border: '1px solid var(--border)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   textAlign: 'left',
@@ -162,17 +165,17 @@ export default function LoginModal({ isOpen, onClose }) {
                 className="autofill-btn"
               >
                 <div>
-                  <span style={{ fontWeight: '600', color: '#1E293B' }}>{demo.label}</span>
+                  <span style={{ fontWeight: '600', color: 'var(--navy)' }}>{demo.label}</span>
                   <div style={{ fontSize: '10px', color: '#64748B', marginTop: '1px' }}>{demo.email}</div>
                 </div>
                 <span style={{
                   fontSize: '9px',
                   fontWeight: '700',
                   textTransform: 'uppercase',
-                  padding: '2px 6px',
+                  padding: '4px 8px',
                   borderRadius: '4px',
-                  background: demo.role === 'admin' ? '#E2E8F0' : demo.role === 'delivery_boy' ? '#E0F2F1' : '#E3F2FD',
-                  color: demo.role === 'admin' ? '#475569' : demo.role === 'delivery_boy' ? '#00A7A1' : '#1E88E5'
+                  background: demo.role === 'admin' ? 'var(--navy)' : demo.role === 'delivery_boy' ? 'var(--gold)' : 'var(--cream-dark)',
+                  color: demo.role === 'admin' ? 'var(--cream-light)' : demo.role === 'delivery_boy' ? 'var(--navy)' : 'var(--navy)'
                 }}>
                   {demo.role.replace('_', ' ')}
                 </span>

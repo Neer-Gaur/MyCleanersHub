@@ -31,11 +31,14 @@ export default function AdminDashboard() {
     assignDeliveryBoy, 
     updateServicePrice, 
     addService, 
-    addDeliveryBoy 
+    addDeliveryBoy,
+    addGarmentTypeToService,
+    deleteService
   } = useContext(AppContext);
 
   // Active admin tab: 'dashboard', 'orders', 'services', 'customers', 'delivery_boys'
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [newGarmentInputs, setNewGarmentInputs] = useState({});
   
   // Add dialog toggles
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
@@ -314,7 +317,7 @@ export default function AdminDashboard() {
                       </td>
                       <td style={{ maxWidth: '200px' }}>
                         <div style={{ fontSize: '12px', color: '#1E293B' }}>
-                          {(order.items || []).map(item => `${item.name} (x${item.qty})`).join(', ')}
+                          {(order.items || []).map(item => `${item.name}${item.garmentType ? ` (${item.garmentType})` : ''} (x${item.qty})`).join(', ')}
                         </div>
                         <div style={{ fontSize: '10px', color: '#94A3B8', marginTop: '4px' }}>
                           Slot: {order.timeSlot || 'N/A'}
@@ -402,7 +405,7 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="admin-table-container" style={{ marginTop: 0 }}>
+               <div className="admin-table-container" style={{ marginTop: 0 }}>
                 <table className="admin-table">
                   <thead>
                     <tr>
@@ -411,6 +414,8 @@ export default function AdminDashboard() {
                       <th>DESCRIPTION</th>
                       <th>BASE PRICE</th>
                       <th>UNIT RATE</th>
+                      <th>GARMENT TYPES</th>
+                      <th>ACTION</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -418,7 +423,7 @@ export default function AdminDashboard() {
                       <tr key={service.id}>
                         <td style={{ fontWeight: '700', color: '#94A3B8' }}>{service.id}</td>
                         <td style={{ fontWeight: '600' }}>{service.name}</td>
-                        <td style={{ fontSize: '12px', color: '#64748B', maxWidth: '300px' }}>{service.description}</td>
+                        <td style={{ fontSize: '12px', color: '#64748B', maxWidth: '280px' }}>{service.description}</td>
                         <td>
                           <div className="flex-row" style={{ gap: '6px' }}>
                             <span style={{ fontWeight: 'bold' }}>₹</span>
@@ -442,6 +447,64 @@ export default function AdminDashboard() {
                           <span className="badge" style={{ background: '#F1F5F9', color: '#475569' }}>
                             Per {service.unit}
                           </span>
+                        </td>
+                        <td>
+                          <div className="flex-row" style={{ gap: '8px' }}>
+                            <select
+                              className="premium-select"
+                              style={{ width: '110px' }}
+                            >
+                              {service.garmentTypes?.map(g => (
+                                <option key={g} value={g}>{g}</option>
+                              ))}
+                            </select>
+                            <input 
+                              type="text" 
+                              placeholder="New type" 
+                              value={newGarmentInputs[service.id] || ''}
+                              onChange={(e) => setNewGarmentInputs(prev => ({ ...prev, [service.id]: e.target.value }))}
+                              style={{
+                                width: '80px',
+                                padding: '5px 8px',
+                                borderRadius: '6px',
+                                border: '1px solid #E2E8F0',
+                                fontSize: '12px',
+                                outline: 'none'
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  addGarmentTypeToService(service.id, newGarmentInputs[service.id]);
+                                  setNewGarmentInputs(prev => ({ ...prev, [service.id]: '' }));
+                                }
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addGarmentTypeToService(service.id, newGarmentInputs[service.id]);
+                                setNewGarmentInputs(prev => ({ ...prev, [service.id]: '' }));
+                              }}
+                              className="btn btn-primary"
+                              style={{ padding: '6px 10px', fontSize: '12px', height: '28px', borderRadius: '6px', minWidth: '32px' }}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </td>
+                        <td>
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete "${service.name}"?`)) {
+                                deleteService(service.id);
+                              }
+                            }}
+                            className="btn btn-outline"
+                            style={{ padding: '6px 12px', borderColor: '#FCA5A5', color: '#EF4444', height: '28px', borderRadius: '6px' }}
+                            title="Delete service"
+                          >
+                            <Trash size={14} />
+                          </button>
                         </td>
                       </tr>
                     ))}
